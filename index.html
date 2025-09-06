@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cocktail Finder</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 100%);
+            min-height: 100vh;
+        }
+        .cocktail-card {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 4px 16px rgba(31, 38, 135, 0.08);
+            padding: 1rem;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: transform 0.15s;
+        }
+        .cocktail-card:hover {
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.13);
+        }
+        .cocktail-thumb {
+            width: 64px;
+            height: 64px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 2px solid #0d6efd;
+        }
+        .details-button {
+            margin-top: 0.5rem;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+        #cocktail-list {
+            width: 100%;
+            max-width: 420px;
+        }
+        #cocktail-details {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 4px 16px rgba(31, 38, 135, 0.08);
+            padding: 1rem;
+            margin-top: 1.5rem;
+            min-height: 120px;
+        }
+        #cocktail-details img {
+            width: 90px;
+            height: 90px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 2px solid #0d6efd;
+            margin-bottom: 1rem;
+        }
+        @media (max-width: 600px) {
+            .container {
+                padding: 0 0.3rem !important;
+            }
+            .cocktail-card, #cocktail-details {
+                flex-direction: column;
+                align-items: center;
+                padding: 0.7rem;
+            }
+            #cocktail-list, #cocktail-details {
+                max-width: 99vw;
+            }
+            .cocktail-thumb {
+                width: 56px;
+                height: 56px;
+            }
+            #cocktail-details img {
+                width: 70px;
+                height: 70px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-3 d-flex flex-column align-items-center">
+        <div class="text-center mb-3 w-100">
+            <h1 class="fw-bold" style="color:#0d6efd; font-size:2rem;">Cocktail Finder</h1>
+            <h2 class="mb-3" style="font-size:1.1rem; color:#555;">Busca tu cóctel favorito</h2>
+            <div class="input-group mb-3" style="max-width:350px; margin:auto;">
+                <input type="text" id="searchInput" placeholder="Buscar cócteles..." class="form-control form-control-lg" style="font-size:1.1rem;">
+                <button id="fetchButton" class="btn btn-primary btn-lg" style="font-size:1.1rem;">Buscar</button>
+            </div>
+        </div>
+
+        <div id="cocktail-list" class="mt-2"></div>
+
+        <div id="cocktail-details" class="mt-2" style="width: 100%; max-width: 420px; display:none;">
+            <h2 class="mb-2" style="color:#0d6efd; font-size:1.2rem;">Detalles del cóctel</h2>
+            <div id="details-content"></div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('fetchButton').addEventListener('click', function () {
+            const tipo = document.getElementById('searchInput').value;
+            fetch(`https://www.thecocktaildb.com/api/json/v1/1/search.php?s=${tipo}`)
+                .then(response => response.json())
+                .then(data => {
+                    const cocktailList = document.getElementById('cocktail-list');
+                    cocktailList.innerHTML = '';
+                    document.getElementById('cocktail-details').style.display = 'none';
+                    if (data.drinks) {
+                        data.drinks.forEach(drink => {
+                            const drinkDiv = document.createElement('div');
+                            drinkDiv.className = 'cocktail-card w-100';
+                            drinkDiv.innerHTML = `
+                                <img src="${drink.strDrinkThumb}" alt="${drink.strDrink}" class="cocktail-thumb">
+                                <div class="flex-grow-1">
+                                    <h4 class="fw-bold mb-1" style="font-size:1.1rem;">${drink.strDrink}</h4>
+                                    <button class="details-button btn btn-outline-primary btn-sm w-100 mt-2" data-id="${drink.idDrink}" style="font-size:1rem;">Ver detalles</button>
+                                </div>
+                            `;
+                            cocktailList.appendChild(drinkDiv);
+                        });
+
+                        document.querySelectorAll('.details-button').forEach(button => {
+                            button.addEventListener('click', function () {
+                                const drinkId = this.getAttribute('data-id');
+                                fetch(`https://www.thecocktaildb.com/api/json/v1/1/lookup.php?i=${drinkId}`)
+                                    .then(response => response.json())
+                                    .then(data => {
+                                        const detailsDiv = document.getElementById('cocktail-details');
+                                        const contentDiv = document.getElementById('details-content');
+                                        const drink = data.drinks[0];
+                                        let ingredientes = '';
+                                        for (let i = 1; i <= 15; i++) {
+                                            const ing = drink[`strIngredient${i}`];
+                                            const measure = drink[`strMeasure${i}`] || '';
+                                            if (ing) {
+                                                ingredientes += `<li style="font-size:1rem;">${measure} ${ing}</li>`;
+                                            }
+                                        }
+                                        contentDiv.innerHTML = `
+                                            <div class="text-center">
+                                                <img src="${drink.strDrinkThumb}" alt="${drink.strDrink}">
+                                                <h3 class="fw-bold mt-2" style="font-size:1.1rem;">${drink.strDrink}</h3>
+                                            </div>
+                                            <h5 class="mt-3 mb-2" style="color:#2563eb; font-size:1rem;">Instrucciones</h5>
+                                            <p style="font-size:1rem;">${drink.strInstructionsES || drink.strInstructions || 'No hay instrucciones disponibles.'}</p>
+                                        `;
+                                        detailsDiv.style.display = 'block';
+                                        detailsDiv.scrollIntoView({ behavior: "smooth" });
+                                    });
+                            });
+                        });
+                    } else {
+                        cocktailList.innerHTML = '<p class="text-center text-danger" style="font-size:1.1rem;">No se encontraron cócteles.</p>';
+                    }
+                });
+        });
+    </script>
+</body>
+</html>
